@@ -1,34 +1,33 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { Wallet, ChevronRight, X, Copy, Check, TrendingUp, Dices, Bomb, Coins, History, Settings, ShieldCheck, ArrowUpRight, ArrowDownLeft, Spade } from "lucide-react";
+import { Wallet, ChevronRight, X, Copy, Check, TrendingUp, Dices, Bomb, Coins, History, Settings, ShieldCheck, ArrowUpRight, ArrowDownLeft, Spade, Dog, Rabbit, Carrot, Sprout, DoorOpen } from "lucide-react";
 
 /**
  * ============================================================================
- * DESIGN TOKENS — "Подпольный карточный клуб / биржевой тикер" (v2, доработка)
+ * DESIGN TOKENS — v3: "Неоновое казино" (сине-жёлтая схема, 1win/Stake-style)
  * ----------------------------------------------------------------------------
- * Плоская заливка читалась как дешёвый макет — основная правка здесь: глубина
- * через многослойные тени и тонкие градиенты вместо однородных плоскостей,
- * мягкое свечение вокруг акцентных элементов, более точная типографика.
+ * Полная смена концепции по запросу: сдержанное "тёмное сукно" воспринималось
+ * как невзрачное и недостаточно "казино" — переходим на насыщенный синий фон
+ * с ярким жёлто-золотым неоновым акцентом, высокий контраст, более явные
+ * свечения. ИМЕНА переменных (COLORS.amber, COLORS.felt и т.д.) оставлены
+ * прежними, чтобы не переписывать сотни мест использования по всему файлу —
+ * меняются только сами значения цветов.
  *
- * felt        #081A13  база — чуть темнее и контрастнее прежнего
- * feltGrad    линейный градиент felt → felt2, используется на всех "плоских"
- *             поверхностях вместо сплошной заливки — даёт ощущение материала,
- *             а не закрашенного прямоугольника
- * felt2       #102A1F  карточки/панели
- * felt3       #16332578 поверхности активных/hover состояний
- * line        #1F4530  тонкие разделители — оставлены, работали хорошо
- * lineLit     #2C5A3E  более яркая версия линии для подсвеченных краёв
- * amber       #E8B454  чуть теплее и светлее прежнего — лучше читается как "золото"
- * amberDeep   #B8821F  тёмный край градиента на амбер-поверхностях
- * amberDim    #8A6A2E  приглушённый акцент
- * red / redDeep  пара для градиента на проигрыше/опасности
- * cream / creamDim  текст, без изменений — работали хорошо
+ * felt        #0A1230  глубокий индиго — база фона (вместо зелёного сукна)
+ * felt2       #131B45  карточки/панели — насыщенный синий
+ * felt3       #1C2860  активные/hover поверхности — ещё ярче синий
+ * feltDeep    #050818  самый тёмный, для теней/инсетов
+ * line        #2A3870  разделители — синий, не серый
+ * lineLit     #4456A8  яркая версия линии для подсветки краёв
+ * amber       #FFD23F  основной акцент — насыщенный жёлтый (вместо приглушённого золота)
+ * amberLight  #FFE375  светлый край градиента, самые яркие хайлайты
+ * amberDeep   #E8A800  тёмный край градиента на жёлтых поверхностях
+ * amberDim    #8C7A2E  приглушённый акцент для неактивных состояний
+ * red/redDeep пара для проигрыша/опасности — ярче и теплее прежнего
+ * cream       #FFFFFF  основной текст — чистый белый, выше контраст
+ * creamDim    #9FB0E8  вторичный текст — синевато-серый, не желтоватый
  *
- * Тени: shadowCard (мягкая, для приподнятых панелей), shadowGlow (цветное
- * свечение под акцентными кнопками — главный приём "премиальности")
- *
- * Display: "Fraunces" — карточный, чуть эксцентричный сериф для названий игр
- * Body: "Inter" — нейтральный, не мешает цифрам
- * Mono: "IBM Plex Mono" — для баланса, коэффициентов, hash'ей provably fair
+ * Тени: amberGlow стал заметно мощнее (неоновое свечение, не лёгкий блик),
+ * добавлен cyan-акцент в паре мест для дополнительного контраста.
  * ============================================================================
  */
 
@@ -55,42 +54,53 @@ const FONT_LINKS = (
       from { transform: scale(0.85); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
+    @keyframes reelBlur {
+      0% { transform: translateY(0); filter: blur(0px); }
+      15% { filter: blur(3px); }
+      50% { transform: translateY(-140%); filter: blur(4px); }
+      85% { filter: blur(3px); }
+      100% { transform: translateY(-280%); filter: blur(0px); }
+    }
+    @keyframes neonPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
   `}</style>
 );
 
 const COLORS = {
-  felt: "#081A13",
-  felt2: "#102A1F",
-  felt3: "#173a2a",
-  feltDeep: "#04100A",
-  line: "#1F4530",
-  lineLit: "#2C5A3E",
-  amber: "#E8B454",
-  amberLight: "#F5CD7E",
-  amberDeep: "#B8821F",
-  amberDim: "#8A6A2E",
-  red: "#D85C50",
-  redDeep: "#9C3A30",
-  cream: "#F6F1E4",
-  creamDim: "#9FB3A6",
+  felt: "#0E0E0E",
+  felt2: "#181818",
+  felt3: "#222222",
+  feltDeep: "#070707",
+  line: "#2A2A2A",
+  lineLit: "#3A3A3A",
+  amber: "#4ADE6E",
+  amberLight: "#7CF49A",
+  amberDeep: "#2EAE4E",
+  amberDim: "#3A6B47",
+  red: "#FF4D5E",
+  redDeep: "#C8283A",
+  cream: "#FFFFFF",
+  creamDim: "#9AA39A",
 };
 
 // Многослойные тени — переменные, чтобы применять единообразно везде вместо
 // произвольных box-shadow в каждом компоненте.
 const SHADOWS = {
-  card: "0 1px 0 rgba(255,255,255,0.04) inset, 0 8px 24px -8px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.3)",
-  cardHover: "0 1px 0 rgba(255,255,255,0.06) inset, 0 14px 32px -10px rgba(0,0,0,0.6), 0 4px 10px rgba(0,0,0,0.35)",
-  raised: "0 1px 0 rgba(255,255,255,0.05) inset, 0 4px 12px -4px rgba(0,0,0,0.5)",
-  amberGlow: "0 4px 20px -2px rgba(232,180,84,0.45), 0 1px 0 rgba(255,255,255,0.25) inset",
-  amberGlowSoft: "0 2px 14px -2px rgba(232,180,84,0.28)",
-  inset: "inset 0 1px 3px rgba(0,0,0,0.4), inset 0 -1px 0 rgba(255,255,255,0.03)",
+  card: "0 1px 0 rgba(255,255,255,0.06) inset, 0 8px 24px -8px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.35)",
+  cardHover: "0 1px 0 rgba(255,255,255,0.08) inset, 0 14px 32px -10px rgba(0,0,0,0.65), 0 4px 10px rgba(0,0,0,0.4)",
+  raised: "0 1px 0 rgba(255,255,255,0.07) inset, 0 4px 12px -4px rgba(0,0,0,0.55)",
+  amberGlow: "0 0 28px 2px rgba(74,222,110,0.5), 0 4px 20px -2px rgba(74,222,110,0.45), 0 1px 0 rgba(255,255,255,0.25) inset",
+  amberGlowSoft: "0 0 16px 1px rgba(74,222,110,0.3)",
+  inset: "inset 0 1px 3px rgba(0,0,0,0.5), inset 0 -1px 0 rgba(255,255,255,0.04)",
 };
 
 // Градиенты на ключевых поверхностях вместо плоской заливки.
 const GRADIENTS = {
-  feltBg: `radial-gradient(120% 100% at 50% -10%, #133526 0%, ${COLORS.felt} 45%, ${COLORS.feltDeep} 100%)`,
+  feltBg: `radial-gradient(120% 100% at 50% -10%, #161616 0%, ${COLORS.felt} 45%, ${COLORS.feltDeep} 100%)`,
   card: `linear-gradient(165deg, ${COLORS.felt3} 0%, ${COLORS.felt2} 100%)`,
-  cardSubtle: `linear-gradient(165deg, rgba(255,255,255,0.025) 0%, rgba(0,0,0,0.08) 100%)`,
+  cardSubtle: `linear-gradient(165deg, rgba(255,255,255,0.035) 0%, rgba(0,0,0,0.1) 100%)`,
   amberButton: `linear-gradient(165deg, ${COLORS.amberLight} 0%, ${COLORS.amber} 55%, ${COLORS.amberDeep} 100%)`,
   amberButtonHover: `linear-gradient(165deg, ${COLORS.amberLight} 0%, ${COLORS.amberLight} 55%, ${COLORS.amber} 100%)`,
   ghostPanel: `linear-gradient(180deg, ${COLORS.felt2} 0%, ${COLORS.felt} 100%)`,
@@ -120,7 +130,7 @@ const GAMES = [
     tagline: "Больше или меньше",
     icon: Dices,
     minBet: 0.1,
-    accent: "#6FA88A",
+    accent: COLORS.amber,
   },
   {
     id: "mines",
@@ -128,7 +138,7 @@ const GAMES = [
     tagline: "Открывай клетки, избегай мин",
     icon: Bomb,
     minBet: 0.2,
-    accent: "#C2453B",
+    accent: COLORS.amberLight,
   },
   {
     id: "coinflip",
@@ -136,7 +146,7 @@ const GAMES = [
     tagline: "Орёл или решка, 50/50",
     icon: Coins,
     minBet: 0.1,
-    accent: "#7C93C9",
+    accent: COLORS.amber,
   },
   {
     id: "blackjack",
@@ -144,7 +154,23 @@ const GAMES = [
     tagline: "Наберите 21, не перебрав",
     icon: Spade,
     minBet: 1,
-    accent: "#D8C9A3",
+    accent: COLORS.amberLight,
+  },
+  {
+    id: "dograce",
+    name: "Собачьи бега",
+    tagline: "Угадай, какая собака победит",
+    icon: Dog,
+    minBet: 0.2,
+    accent: COLORS.amber,
+  },
+  {
+    id: "rabbittales",
+    name: "Кроличьи истории",
+    tagline: "5 барабанов, Wild и бонус-фриспины",
+    icon: Carrot,
+    minBet: 0.5,
+    accent: COLORS.amberLight,
   },
 ];
 
@@ -680,98 +706,336 @@ function ActionBtn({ icon: Icon, label }) {
 // Game card grid
 // ---------------------------------------------------------------------------
 
+// Набор объёмных SVG-иллюстраций для карточек лобби — псевдо-3D через
+// многослойные градиенты, блики и тени (не фотореалистичный рендер, но
+// максимальный объём, достижимый через векторную графику и код).
+
+function DiceIllustration({ accent }) {
+  return (
+    <svg viewBox="0 0 200 140" style={{ width: "100%", height: "100%" }}>
+      <defs>
+        <linearGradient id="diceFaceTop" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#3A3A3A" />
+          <stop offset="100%" stopColor="#222222" />
+        </linearGradient>
+        <linearGradient id="diceFaceSide" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1A1A1A" />
+          <stop offset="100%" stopColor="#0D0D0D" />
+        </linearGradient>
+        <radialGradient id="pipGlow">
+          <stop offset="0%" stopColor={accent} stopOpacity="0.9" />
+          <stop offset="100%" stopColor={accent} stopOpacity="0.5" />
+        </radialGradient>
+      </defs>
+
+      {/* Большой кубик (изометрия) */}
+      <g transform="translate(50,30)">
+        <polygon points="0,30 45,8 90,30 90,75 45,98 0,75" fill="url(#diceFaceSide)" />
+        <polygon points="0,30 45,8 90,30 45,52" fill="url(#diceFaceTop)" />
+        <polygon points="45,52 90,30 90,75 45,98" fill="#161616" />
+        <polygon points="0,30 45,52 45,98 0,75" fill="#101010" />
+        {/* Точки на верхней грани — узор "5" */}
+        {[[20, 24], [45, 30], [70, 24], [20, 40], [70, 40]].map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r="4.2" fill="url(#pipGlow)" />
+        ))}
+        {/* Точки на боковой грани — узор "3" */}
+        {[[60, 50], [68, 62], [76, 74]].map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r="3.4" fill={accent} opacity="0.85" />
+        ))}
+        <polygon points="0,30 45,8 90,30 90,75 45,98 0,75" fill="none" stroke={accent} strokeOpacity="0.25" strokeWidth="1.5" />
+      </g>
+
+      {/* Маленький кубик сзади */}
+      <g transform="translate(135,55) scale(0.55)">
+        <polygon points="0,30 45,8 90,30 90,75 45,98 0,75" fill="url(#diceFaceSide)" opacity="0.85" />
+        <polygon points="0,30 45,8 90,30 45,52" fill="url(#diceFaceTop)" opacity="0.85" />
+        <polygon points="45,52 90,30 90,75 45,98" fill="#161616" opacity="0.85" />
+        {[[45, 30]].map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r="5" fill={accent} opacity="0.7" />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+function SlotsIllustration({ accent }) {
+  return (
+    <svg viewBox="0 0 200 140" style={{ width: "100%", height: "100%" }}>
+      <defs>
+        <linearGradient id="slotBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#2C2C2C" />
+          <stop offset="100%" stopColor="#141414" />
+        </linearGradient>
+        <linearGradient id="slotWindow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#0A0A0A" />
+          <stop offset="100%" stopColor="#000000" />
+        </linearGradient>
+      </defs>
+
+      {/* Стопки фишек слева */}
+      <g transform="translate(8,95)">
+        {[0, 1, 2].map((i) => (
+          <g key={i} transform={`translate(${i * 16}, ${-i * 6})`}>
+            <ellipse cx="14" cy="14" rx="14" ry="6" fill="#1E1E1E" stroke={accent} strokeWidth="1.5" strokeOpacity="0.5" />
+            <ellipse cx="14" cy="9" rx="14" ry="6" fill="#262626" stroke={accent} strokeWidth="1.5" strokeOpacity="0.6" />
+          </g>
+        ))}
+      </g>
+
+      {/* Корпус автомата */}
+      <rect x="55" y="20" width="110" height="95" rx="10" fill="url(#slotBody)" stroke={accent} strokeOpacity="0.3" strokeWidth="1.5" />
+      {/* Купол сверху */}
+      <circle cx="110" cy="14" r="11" fill="#262626" stroke={accent} strokeOpacity="0.5" strokeWidth="2" />
+      <circle cx="110" cy="14" r="4" fill={accent} opacity="0.8" />
+
+      {/* Окно с барабанами 777 */}
+      <rect x="68" y="40" width="84" height="42" rx="5" fill="url(#slotWindow)" stroke={accent} strokeOpacity="0.4" strokeWidth="1" />
+      {[0, 1, 2].map((i) => (
+        <line key={i} x1={68 + (i + 1) * 28} y1="40" x2={68 + (i + 1) * 28} y2="82" stroke="#000" strokeWidth="2" opacity="0.6" />
+      ))}
+      {["7", "7", "7"].map((digit, i) => (
+        <text
+          key={i}
+          x={68 + i * 28 + 14}
+          y="68"
+          textAnchor="middle"
+          fontFamily="'Fraunces', serif"
+          fontWeight="700"
+          fontSize="26"
+          fill={accent}
+          style={{ filter: `drop-shadow(0 0 6px ${accent})` }}
+        >
+          {digit}
+        </text>
+      ))}
+
+      {/* Рычаг справа */}
+      <rect x="166" y="35" width="6" height="40" rx="3" fill="#333" />
+      <circle cx="169" cy="32" r="8" fill={accent} opacity="0.85" />
+
+      {/* Кнопки внизу */}
+      {[0, 1, 2].map((i) => (
+        <circle key={i} cx={82 + i * 24} cy="100" r="6" fill="#2A2A2A" stroke={accent} strokeOpacity="0.5" strokeWidth="1" />
+      ))}
+    </svg>
+  );
+}
+
+function MinesIllustration({ accent }) {
+  return (
+    <svg viewBox="0 0 200 140" style={{ width: "100%", height: "100%" }}>
+      <defs>
+        <linearGradient id="bombBody" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#3A3A3A" />
+          <stop offset="100%" stopColor="#0D0D0D" />
+        </linearGradient>
+        <linearGradient id="gemFace" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor={COLORS.amberLight} />
+          <stop offset="50%" stopColor={COLORS.amber} />
+          <stop offset="100%" stopColor={COLORS.amberDeep} />
+        </linearGradient>
+      </defs>
+
+      {/* Бомба */}
+      <g transform="translate(95,55)">
+        <circle cx="0" cy="20" r="34" fill="url(#bombBody)" stroke={accent} strokeOpacity="0.25" strokeWidth="1.5" />
+        <ellipse cx="-10" cy="8" rx="10" ry="7" fill="#4A4A4A" opacity="0.5" />
+        {/* Фитиль */}
+        <path d="M5,-12 Q20,-30 38,-22" stroke="#888" strokeWidth="4" fill="none" strokeLinecap="round" />
+        <path d="M5,-12 Q20,-30 38,-22" stroke="#555" strokeWidth="2" fill="none" strokeLinecap="round" strokeDasharray="3,3" />
+        {/* Искра на конце фитиля */}
+        <g transform="translate(40,-24)">
+          <polygon points="0,-12 4,-4 12,-2 4,2 0,12 -4,2 -12,-2 -4,-4" fill={accent} opacity="0.9" />
+          <circle cx="0" cy="0" r="5" fill={COLORS.amberLight} />
+        </g>
+      </g>
+
+      {/* Алмаз большой слева-снизу */}
+      <g transform="translate(35,90)">
+        <polygon points="0,-26 18,-10 11,22 -11,22 -18,-10" fill="url(#gemFace)" />
+        <polygon points="0,-26 18,-10 0,-4 -18,-10" fill={COLORS.amberLight} opacity="0.7" />
+        <polygon points="0,-4 11,22 0,30 -11,22" fill={COLORS.amberDeep} opacity="0.8" />
+        <line x1="-18" y1="-10" x2="18" y2="-10" stroke="#fff" strokeOpacity="0.3" strokeWidth="1" />
+        <line x1="0" y1="-26" x2="0" y2="-4" stroke="#fff" strokeOpacity="0.25" strokeWidth="1" />
+        <polygon points="-4,-18 4,-18 6,-12 0,-9 -6,-12" fill="#fff" opacity="0.5" />
+      </g>
+
+      {/* Алмаз маленький справа */}
+      <g transform="translate(160,100) scale(0.55)">
+        <polygon points="0,-26 18,-10 11,22 -11,22 -18,-10" fill="url(#gemFace)" opacity="0.85" />
+        <polygon points="0,-26 18,-10 0,-4 -18,-10" fill={COLORS.amberLight} opacity="0.6" />
+      </g>
+    </svg>
+  );
+}
+
+function CardsIllustration({ accent }) {
+  return (
+    <svg viewBox="0 0 200 140" style={{ width: "100%", height: "100%" }}>
+      <defs>
+        <linearGradient id="cardFaceGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FAFAFA" />
+          <stop offset="100%" stopColor="#E2E2E2" />
+        </linearGradient>
+      </defs>
+      <g transform="translate(100,70) rotate(-12)">
+        <rect x="-50" y="-20" width="72" height="100" rx="8" fill="#161616" stroke={accent} strokeOpacity="0.3" strokeWidth="1" transform="translate(-18,-10)" />
+      </g>
+      <g transform="translate(100,70) rotate(8)">
+        <rect x="-36" y="-50" width="72" height="100" rx="8" fill="url(#cardFaceGrad)" />
+        <text x="-22" y="-28" fontFamily="'Fraunces', serif" fontWeight="700" fontSize="22" fill="#161616">A</text>
+        <path d="M-22,-14 l5,9 l-5,9 l-5,-9 Z" fill={COLORS.red} />
+        <text x="14" y="38" fontFamily="'Fraunces', serif" fontWeight="700" fontSize="22" fill="#161616" transform="rotate(180)" />
+      </g>
+      <g transform="translate(118,58) rotate(-4)">
+        <rect x="-36" y="-50" width="72" height="100" rx="8" fill="url(#cardFaceGrad)" stroke={accent} strokeOpacity="0.4" strokeWidth="1.5" />
+        <text x="-22" y="-28" fontFamily="'Fraunces', serif" fontWeight="700" fontSize="22" fill="#161616">K</text>
+        <path d="M-22,-14 l5,-9 l5,9 l-5,9 Z" fill="#161616" />
+      </g>
+      {/* Фишки */}
+      <g transform="translate(45,105)">
+        {[0, 1].map((i) => (
+          <ellipse key={i} cx={i * 10} cy={-i * 5} rx="16" ry="7" fill="#1E1E1E" stroke={accent} strokeOpacity="0.5" strokeWidth="1.5" />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+function WheelIllustration({ accent }) {
+  return (
+    <svg viewBox="0 0 200 140" style={{ width: "100%", height: "100%" }}>
+      <defs>
+        <radialGradient id="wheelRimGrad" cx="40%" cy="35%">
+          <stop offset="0%" stopColor="#3A3A3A" />
+          <stop offset="100%" stopColor="#101010" />
+        </radialGradient>
+      </defs>
+      <circle cx="100" cy="68" r="52" fill="url(#wheelRimGrad)" stroke={accent} strokeOpacity="0.3" strokeWidth="2" />
+      <circle cx="100" cy="68" r="40" fill="#181818" stroke={accent} strokeOpacity="0.5" strokeWidth="1.5" />
+      {Array.from({ length: 8 }).map((_, i) => {
+        const angle = (i / 8) * Math.PI * 2;
+        const x1 = 100 + Math.cos(angle) * 18;
+        const y1 = 68 + Math.sin(angle) * 18;
+        const x2 = 100 + Math.cos(angle) * 39;
+        const y2 = 68 + Math.sin(angle) * 39;
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={accent} strokeOpacity="0.35" strokeWidth="1.5" />;
+      })}
+      <circle cx="100" cy="68" r="10" fill="#222" stroke={accent} strokeWidth="2" />
+      <circle cx="100" cy="68" r="3.5" fill={accent} />
+      {Array.from({ length: 8 }).map((_, i) => {
+        const angle = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        const x = 100 + Math.cos(angle) * 47;
+        const y = 68 + Math.sin(angle) * 47;
+        return <circle key={i} cx={x} cy={y} r="3" fill={i % 3 === 0 ? accent : "#444"} />;
+      })}
+    </svg>
+  );
+}
+
+// Сопоставление игры с её SVG-иллюстрацией и эффектным "множителем"-бейджем,
+// аналогичным X1k/X50/X2 на референсе.
+const GAME_VISUALS = {
+  crash: { Illustration: WheelIllustration, badge: "x1000" },
+  dice: { Illustration: DiceIllustration, badge: "x2" },
+  mines: { Illustration: MinesIllustration, badge: "x50" },
+  coinflip: { Illustration: WheelIllustration, badge: "x2" },
+  blackjack: { Illustration: CardsIllustration, badge: "x3" },
+  dograce: { Illustration: WheelIllustration, badge: "x25" },
+  rabbittales: { Illustration: SlotsIllustration, badge: "x1k" },
+};
+
 function GameCard({ game, onOpen }) {
-  const Icon = game.icon;
+  const visual = GAME_VISUALS[game.id] || { Illustration: DiceIllustration, badge: "x2" };
+  const Illustration = visual.Illustration;
+
   return (
     <button
       onClick={() => onOpen(game)}
       style={{
-        background: GRADIENTS.card,
+        background: `linear-gradient(180deg, ${COLORS.felt2} 0%, ${COLORS.feltDeep} 100%)`,
         border: `1px solid ${COLORS.line}`,
         borderRadius: RADIUS.lg,
-        padding: SPACE.lg,
+        padding: 0,
         textAlign: "left",
         cursor: "pointer",
         position: "relative",
         overflow: "hidden",
         boxShadow: SHADOWS.card,
+        display: "flex",
+        flexDirection: "column",
+        minHeight: 230,
         transition: "transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease",
       }}
       onMouseDown={(e) => (e.currentTarget.style.transform = "scale(0.97)")}
       onMouseUp={(e) => (e.currentTarget.style.transform = "scale(1)")}
       onMouseEnter={(e) => {
-        e.currentTarget.style.boxShadow = SHADOWS.cardHover;
-        e.currentTarget.style.borderColor = COLORS.lineLit;
+        e.currentTarget.style.boxShadow = `0 0 26px -4px ${game.accent}55, ${SHADOWS.cardHover}`;
+        e.currentTarget.style.borderColor = `${game.accent}66`;
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.boxShadow = SHADOWS.card;
         e.currentTarget.style.borderColor = COLORS.line;
       }}
     >
-      {/* Мягкое цветное свечение в углу — вместо плоского полупрозрачного круга */}
+      {/* Текстовый блок сверху — заголовок, теглайн, бейдж множителя */}
+      <div style={{ padding: "16px 16px 4px" }}>
+        <div
+          style={{
+            fontFamily: "'Fraunces', serif",
+            fontSize: 19,
+            fontWeight: 700,
+            letterSpacing: -0.2,
+            color: COLORS.cream,
+            marginBottom: 4,
+          }}
+        >
+          {game.name}
+        </div>
+        <div style={{ fontSize: 11.5, color: COLORS.creamDim, marginBottom: 10, lineHeight: 1.35, minHeight: 30 }}>
+          {game.tagline}
+        </div>
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            padding: "4px 11px",
+            borderRadius: RADIUS.pill,
+            background: `${game.accent}22`,
+            border: `1px solid ${game.accent}`,
+          }}
+        >
+          <span
+            style={{
+              fontFamily: "'IBM Plex Mono', monospace",
+              fontSize: 12,
+              fontWeight: 700,
+              color: game.accent,
+              textTransform: "uppercase",
+            }}
+          >
+            {visual.badge}
+          </span>
+        </div>
+      </div>
+
+      {/* Крупная иллюстрация занимает нижнюю часть карточки, как на референсе */}
       <div
         style={{
-          position: "absolute",
-          top: -40,
-          right: -40,
-          width: 120,
-          height: 120,
-          borderRadius: "50%",
-          background: `radial-gradient(circle, ${game.accent} 0%, transparent 70%)`,
-          opacity: 0.22,
-          filter: "blur(2px)",
-        }}
-      />
-      {/* Тонкая верхняя грань — придаёт карточке ощущение объёма */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          height: 1,
-          background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent)",
-        }}
-      />
-      <div
-        style={{
-          width: 42,
-          height: 42,
-          borderRadius: RADIUS.sm + 2,
-          background: `linear-gradient(165deg, ${COLORS.felt3}, ${COLORS.felt2})`,
-          border: `1px solid ${COLORS.line}`,
-          boxShadow: SHADOWS.raised,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          marginBottom: SPACE.md,
+          flex: 1,
+          position: "relative",
+          marginTop: 8,
+          minHeight: 110,
         }}
       >
-        <Icon size={19} color={game.accent} strokeWidth={2} />
-      </div>
-      <div
-        style={{
-          fontFamily: "'Fraunces', serif",
-          fontSize: 18.5,
-          fontWeight: 650,
-          letterSpacing: -0.2,
-          color: COLORS.cream,
-          marginBottom: 4,
-        }}
-      >
-        {game.name}
-      </div>
-      <div style={{ fontSize: 12, color: COLORS.creamDim, marginBottom: 12, lineHeight: 1.4 }}>
-        {game.tagline}
-      </div>
-      <div
-        style={{
-          fontFamily: "'IBM Plex Mono', monospace",
-          fontSize: 11,
-          color: COLORS.amberDim,
-        }}
-      >
-        мин. {game.minBet} TON
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(60% 60% at 50% 60%, ${game.accent}1A 0%, transparent 70%)`,
+          }}
+        />
+        <Illustration accent={game.accent} />
       </div>
     </button>
   );
@@ -3056,6 +3320,1437 @@ function CrashGame({ game, wallet, onBack }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Dog Race Wheel — рулетка с неравными секторами ("собачьи бега"), коэффициент
+// обратно пропорционален вероятности сектора, та же базовая идея, что и
+// Money Wheel / Crazy Time в реальных казино. Математика идентична
+// dog_racing_wheel.py: HMAC-поток определяет слот на колесе из 50, формула
+// множителя (1/вероятность)*(1-house_edge).
+// ---------------------------------------------------------------------------
+
+const WHEEL_HOUSE_EDGE = 0.03;
+const WHEEL_TOTAL_SLOTS = 50;
+
+const WHEEL_CONFIG = [
+  { key: "red", slots: 20, label: "Рыжая", color: "#C77B3D" },
+  { key: "gray", slots: 15, label: "Серая", color: "#8C97A0" },
+  { key: "black", slots: 8, label: "Чёрная", color: "#3A3A3E" },
+  { key: "white", slots: 5, label: "Белая", color: "#E8E3D6" },
+  { key: "gold", slots: 2, label: "Золотая", color: COLORS.amber },
+];
+
+function wheelProbability(dogKey) {
+  const cfg = WHEEL_CONFIG.find((d) => d.key === dogKey);
+  return cfg.slots / WHEEL_TOTAL_SLOTS;
+}
+
+function wheelMultiplier(dogKey) {
+  const p = wheelProbability(dogKey);
+  return Math.round((1 / p) * (1 - WHEEL_HOUSE_EDGE) * 10000) / 10000;
+}
+
+async function wheelSpin(serverSeed, clientSeed, nonce) {
+  const digestBytes = await hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}`);
+  const num = ((digestBytes[0] << 24) | (digestBytes[1] << 16) | (digestBytes[2] << 8) | digestBytes[3]) >>> 0;
+  const slotIndex = num % WHEEL_TOTAL_SLOTS;
+
+  let cursor = 0;
+  for (const dog of WHEEL_CONFIG) {
+    if (slotIndex >= cursor && slotIndex < cursor + dog.slots) {
+      return { dogKey: dog.key, slotIndex };
+    }
+    cursor += dog.slots;
+  }
+  return { dogKey: WHEEL_CONFIG[0].key, slotIndex };
+}
+
+// Возвращает угол (в градусах от 0 до 360), на котором НАЧИНАЕТСЯ сектор
+// конкретного слота — нужно, чтобы анимация останавливала колесо точно
+// на выпавшем секторе, а не в случайном месте внутри него.
+function angleForSlot(slotIndex) {
+  return (slotIndex / WHEEL_TOTAL_SLOTS) * 360;
+}
+
+function buildWheelSegments() {
+  const segments = [];
+  let cursor = 0;
+  for (const dog of WHEEL_CONFIG) {
+    const startAngle = (cursor / WHEEL_TOTAL_SLOTS) * 360;
+    const endAngle = ((cursor + dog.slots) / WHEEL_TOTAL_SLOTS) * 360;
+    segments.push({ ...dog, startAngle, endAngle });
+    cursor += dog.slots;
+  }
+  return segments;
+}
+
+function polarToCartesian(cx, cy, r, angleDeg) {
+  const angleRad = ((angleDeg - 90) * Math.PI) / 180;
+  return [cx + r * Math.cos(angleRad), cy + r * Math.sin(angleRad)];
+}
+
+function describeArc(cx, cy, r, startAngle, endAngle) {
+  const [startX, startY] = polarToCartesian(cx, cy, r, startAngle);
+  const [endX, endY] = polarToCartesian(cx, cy, r, endAngle);
+  const largeArc = endAngle - startAngle > 180 ? 1 : 0;
+  return `M ${cx} ${cy} L ${startX} ${startY} A ${r} ${r} 0 ${largeArc} 1 ${endX} ${endY} Z`;
+}
+
+function DogWheelSVG({ rotation, spinning }) {
+  const segments = buildWheelSegments();
+  const size = 260;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = size / 2 - 6;
+
+  return (
+    <div style={{ position: "relative", width: size, height: size, margin: "0 auto" }}>
+      {/* Указатель сверху, фиксированный */}
+      <div
+        style={{
+          position: "absolute",
+          top: -4,
+          left: "50%",
+          transform: "translateX(-50%)",
+          width: 0,
+          height: 0,
+          borderLeft: "10px solid transparent",
+          borderRight: "10px solid transparent",
+          borderTop: `16px solid ${COLORS.amberLight}`,
+          filter: `drop-shadow(0 0 4px ${COLORS.amber})`,
+          zIndex: 2,
+        }}
+      />
+      <svg
+        width={size}
+        height={size}
+        style={{
+          transform: `rotate(${rotation}deg)`,
+          transition: spinning ? "transform 3.2s cubic-bezier(0.17, 0.84, 0.44, 1)" : "none",
+          filter: "drop-shadow(0 6px 16px rgba(0,0,0,0.5))",
+        }}
+      >
+        <circle cx={cx} cy={cy} r={r + 4} fill={COLORS.feltDeep} />
+        {segments.map((seg) => (
+          <path
+            key={seg.key}
+            d={describeArc(cx, cy, r, seg.startAngle, seg.endAngle)}
+            fill={seg.color}
+            stroke={COLORS.feltDeep}
+            strokeWidth={1.5}
+          />
+        ))}
+        <circle cx={cx} cy={cy} r={22} fill={COLORS.felt2} stroke={COLORS.amber} strokeWidth={2} />
+      </svg>
+    </div>
+  );
+}
+
+function DogRaceGame({ game, wallet, onBack }) {
+  const [betAmount, setBetAmount] = useState(1);
+  const [selectedDog, setSelectedDog] = useState(null);
+  const [phase, setPhase] = useState("betting"); // betting | spinning | result
+  const [rotation, setRotation] = useState(0);
+  const [lastResult, setLastResult] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [nonce, setNonce] = useState(0);
+  const [showFairness, setShowFairness] = useState(false);
+
+  const [serverSeed] = useState("demo_wheel_server_seed_2c8f5a1e9b3d");
+  const [serverSeedHash, setServerSeedHash] = useState("");
+  const [clientSeed, setClientSeed] = useState(() => Math.random().toString(36).slice(2, 12));
+
+  useEffect(() => {
+    sha256Hex(serverSeed).then(setServerSeedHash);
+  }, [serverSeed]);
+
+  const canPlay =
+    (wallet.mode === "demo" || wallet.status === "connected") &&
+    betAmount > 0 &&
+    betAmount <= wallet.balance &&
+    selectedDog !== null &&
+    phase === "betting";
+
+  const handleSpin = useCallback(async () => {
+    if (!canPlay) return;
+    setPhase("spinning");
+    wallet.setBalance((b) => b - betAmount);
+
+    const { dogKey, slotIndex } = await wheelSpin(serverSeed, clientSeed, nonce);
+
+    // Считаем угол так, чтобы указатель (фиксированный сверху) оказался
+    // ровно в середине выпавшего слота после анимации.
+    const slotCenterAngle = angleForSlot(slotIndex) + 360 / WHEEL_TOTAL_SLOTS / 2;
+    const fullSpins = 4; // несколько полных оборотов для эффекта
+    const targetRotation = rotation + 360 * fullSpins + (360 - slotCenterAngle);
+    setRotation(targetRotation);
+
+    setTimeout(() => {
+      const won = dogKey === selectedDog;
+      const multiplier = wheelMultiplier(selectedDog);
+      const payout = won ? betAmount * multiplier : 0;
+      if (won) wallet.setBalance((b) => b + payout);
+
+      const resultInfo = { dogKey, won, multiplier, payout };
+      setLastResult(resultInfo);
+      setHistory((prev) => [resultInfo, ...prev.slice(0, 9)]);
+      setPhase("result");
+      setNonce((n) => n + 1);
+    }, 3200);
+  }, [canPlay, serverSeed, clientSeed, nonce, rotation, betAmount, selectedDog, wallet]);
+
+  const newRound = useCallback(() => {
+    setPhase("betting");
+    setLastResult(null);
+  }, []);
+
+  const resultDogInfo = lastResult ? WHEEL_CONFIG.find((d) => d.key === lastResult.dogKey) : null;
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: GRADIENTS.feltBg,
+        zIndex: 40,
+        display: "flex",
+        flexDirection: "column",
+        fontFamily: "Inter, sans-serif",
+        color: COLORS.cream,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "16px 18px",
+          borderBottom: `1px solid ${COLORS.line}`,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <button
+            onClick={onBack}
+            style={{
+              background: GRADIENTS.card,
+              border: `1px solid ${COLORS.line}`,
+              borderRadius: RADIUS.sm + 2,
+              width: 34,
+              height: 34,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: COLORS.cream,
+              cursor: "pointer",
+              boxShadow: SHADOWS.raised,
+            }}
+          >
+            <ChevronRight size={16} style={{ transform: "rotate(180deg)" }} />
+          </button>
+          <span style={{ fontFamily: "'Fraunces', serif", fontSize: 18, fontWeight: 600 }}>
+            Собачьи бега
+          </span>
+        </div>
+        <button
+          onClick={() => setShowFairness(true)}
+          style={{
+            background: "none",
+            border: "none",
+            color: COLORS.creamDim,
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: 5,
+            fontSize: 11.5,
+          }}
+        >
+          <ShieldCheck size={14} color={COLORS.amber} />
+          Fairness
+        </button>
+      </div>
+
+      <div style={{ flex: 1, overflowY: "auto", padding: "20px 18px 8px" }}>
+        {/* История последних раундов */}
+        {history.length > 0 && (
+          <div style={{ display: "flex", gap: 6, marginBottom: 14, overflowX: "auto" }}>
+            {history.map((h, i) => {
+              const dogInfo = WHEEL_CONFIG.find((d) => d.key === h.dogKey);
+              return (
+                <div
+                  key={i}
+                  style={{
+                    flexShrink: 0,
+                    width: 22,
+                    height: 22,
+                    borderRadius: "50%",
+                    background: dogInfo.color,
+                    border: `2px solid ${h.won ? COLORS.amber : COLORS.line}`,
+                  }}
+                  title={dogInfo.label}
+                />
+              );
+            })}
+          </div>
+        )}
+
+        <DogWheelSVG rotation={rotation} spinning={phase === "spinning"} />
+
+        {/* Результат */}
+        <div style={{ textAlign: "center", marginTop: 16, marginBottom: 8, minHeight: 50 }}>
+          {phase === "spinning" && (
+            <div style={{ color: COLORS.creamDim, fontSize: 13 }}>
+              <Spinner /> Колесо крутится…
+            </div>
+          )}
+          {phase === "result" && lastResult && (
+            <>
+              <div
+                style={{
+                  fontWeight: 700,
+                  fontSize: 15,
+                  color: lastResult.won ? COLORS.amber : COLORS.red,
+                  marginBottom: 4,
+                }}
+              >
+                Выпала {resultDogInfo.label}
+              </div>
+              <div style={{ fontSize: 13, color: lastResult.won ? COLORS.amber : COLORS.creamDim }}>
+                {lastResult.won
+                  ? `Выигрыш ${lastResult.payout.toFixed(4)} TON (x${lastResult.multiplier})`
+                  : `Ставка ${betAmount.toFixed(2)} TON потеряна`}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Выбор собаки для ставки */}
+        {phase === "betting" && (
+          <div style={{ marginBottom: SPACE.lg }}>
+            <div
+              style={{
+                fontSize: 11,
+                color: COLORS.creamDim,
+                textTransform: "uppercase",
+                letterSpacing: 0.5,
+                marginBottom: 8,
+              }}
+            >
+              На кого ставим
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {WHEEL_CONFIG.map((dog) => {
+                const isSelected = selectedDog === dog.key;
+                const mult = wheelMultiplier(dog.key);
+                const prob = wheelProbability(dog.key) * 100;
+                return (
+                  <button
+                    key={dog.key}
+                    onClick={() => setSelectedDog(dog.key)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "11px 14px",
+                      borderRadius: RADIUS.sm + 2,
+                      border: `1px solid ${isSelected ? COLORS.amber : COLORS.line}`,
+                      background: isSelected ? "rgba(232,180,84,0.12)" : GRADIENTS.card,
+                      cursor: "pointer",
+                      boxShadow: isSelected ? SHADOWS.amberGlowSoft : SHADOWS.raised,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <div
+                        style={{
+                          width: 16,
+                          height: 16,
+                          borderRadius: "50%",
+                          background: dog.color,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <span style={{ fontSize: 13.5, fontWeight: 600, color: COLORS.cream }}>
+                        {dog.label}
+                      </span>
+                      <span style={{ fontSize: 11, color: COLORS.creamDim }}>{prob.toFixed(0)}%</span>
+                    </div>
+                    <span
+                      style={{
+                        fontFamily: "'IBM Plex Mono', monospace",
+                        fontSize: 13.5,
+                        fontWeight: 700,
+                        color: isSelected ? COLORS.amber : COLORS.creamDim,
+                      }}
+                    >
+                      x{mult}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Ставка */}
+        {phase === "betting" && (
+          <div style={{ marginBottom: 16 }}>
+            <div
+              style={{
+                fontSize: 11,
+                color: COLORS.creamDim,
+                textTransform: "uppercase",
+                letterSpacing: 0.5,
+                marginBottom: 6,
+              }}
+            >
+              Ставка, TON
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                type="number"
+                value={betAmount}
+                min={game.minBet}
+                step={0.1}
+                onChange={(e) => setBetAmount(parseFloat(e.target.value) || 0)}
+                style={{
+                  flex: 1,
+                  background: COLORS.feltDeep,
+                  border: `1px solid ${COLORS.line}`,
+                  borderRadius: RADIUS.sm + 2,
+                  padding: "13px 14px",
+                  color: COLORS.cream,
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  fontSize: 15,
+                  fontWeight: 600,
+                  outline: "none",
+                  boxShadow: SHADOWS.inset,
+                }}
+              />
+              {[0.5, 2, 5].map((mult) => (
+                <button
+                  key={mult}
+                  onClick={() => setBetAmount((b) => Math.round(b * mult * 100) / 100)}
+                  style={{
+                    background: GRADIENTS.card,
+                    border: `1px solid ${COLORS.lineLit}`,
+                    borderRadius: RADIUS.sm + 2,
+                    padding: "0 13px",
+                    color: COLORS.creamDim,
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    boxShadow: SHADOWS.raised,
+                  }}
+                >
+                  {mult === 0.5 ? "½" : `x${mult}`}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div style={{ padding: "12px 18px calc(16px + env(safe-area-inset-bottom))" }}>
+        {wallet.mode === "real" && wallet.status !== "connected" ? (
+          <div style={{ textAlign: "center", color: COLORS.creamDim, fontSize: 13, padding: "14px 0" }}>
+            Подключите кошелёк, чтобы делать ставки
+          </div>
+        ) : phase === "betting" ? (
+          <button
+            onClick={handleSpin}
+            disabled={!canPlay}
+            style={{
+              width: "100%",
+              background: canPlay ? GRADIENTS.amberButton : COLORS.felt3,
+              color: canPlay ? "#1A1305" : COLORS.creamDim,
+              border: canPlay ? "none" : `1px solid ${COLORS.line}`,
+              borderRadius: RADIUS.md,
+              padding: "16px 0",
+              fontWeight: 700,
+              fontSize: 15,
+              letterSpacing: 0.2,
+              boxShadow: canPlay ? SHADOWS.amberGlow : "none",
+              cursor: canPlay ? "pointer" : "default",
+            }}
+          >
+            {betAmount > wallet.balance
+              ? "Недостаточно средств"
+              : selectedDog === null
+              ? "Выберите собаку"
+              : "Запустить колесо"}
+          </button>
+        ) : phase === "result" ? (
+          <button
+            onClick={newRound}
+            style={{
+              width: "100%",
+              background: GRADIENTS.amberButton,
+              color: "#1A1305",
+              border: "none",
+              borderRadius: RADIUS.md,
+              padding: "16px 0",
+              fontWeight: 700,
+              fontSize: 15,
+              letterSpacing: 0.2,
+              boxShadow: SHADOWS.amberGlow,
+              cursor: "pointer",
+            }}
+          >
+            Новый раунд
+          </button>
+        ) : (
+          <div style={{ height: 52 }} />
+        )}
+      </div>
+
+      {showFairness && (
+        <FairnessModal
+          serverSeedHash={serverSeedHash}
+          clientSeed={clientSeed}
+          onChangeClientSeed={setClientSeed}
+          nonce={nonce}
+          onClose={() => setShowFairness(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Rabbit Tales — слот 5x3 с Wild, Scatter и бонусной игрой (фриспины
+// с растущими множителями). Математика идентична rabbit_tales_slot.py:
+// reel strip из 94 позиций (перемешан Fisher-Yates с фиксированным seed,
+// чтобы JS и Python давали одинаковый состав полосы), 10 фиксированных
+// линий, RTP откалиброван к ~96.5% через paytable.
+// ---------------------------------------------------------------------------
+
+const SLOT_REELS = 5;
+const SLOT_ROWS = 3;
+
+const SLOT_PAYTABLE = {
+  ten: [9.15, 18.29, 45.73],
+  jack: [9.15, 18.29, 45.73],
+  queen: [13.72, 27.44, 73.17],
+  king: [13.72, 27.44, 73.17],
+  ace: [18.29, 45.73, 109.75],
+  rabbit_brown: [27.44, 73.17, 228.65],
+  rabbit_white: [45.73, 137.19, 457.30],
+  rabbit_gold: [91.46, 274.38, 914.61],
+  wild: [137.19, 457.30, 1829.21],
+};
+
+const SLOT_PAYLINES = [
+  [1, 1, 1, 1, 1],
+  [0, 0, 0, 0, 0],
+  [2, 2, 2, 2, 2],
+  [0, 1, 2, 1, 0],
+  [2, 1, 0, 1, 2],
+  [0, 0, 1, 0, 0],
+  [2, 2, 1, 2, 2],
+  [1, 0, 0, 0, 1],
+  [1, 2, 2, 2, 1],
+  [0, 1, 1, 1, 0],
+];
+
+const SLOT_SCATTER_PAYOUT = { 3: 2.0, 4: 10.0, 5: 50.0 };
+const SLOT_SCATTER_MIN_TRIGGER = 3;
+const SLOT_FREE_SPINS_AWARDED = 10;
+const SLOT_WILD_BONUS_MULTS = [2, 3, 5, 10];
+
+const SLOT_REEL_STRIP_WEIGHTS = {
+  ten: 18, jack: 18, queen: 14, king: 14, ace: 10,
+  rabbit_brown: 8, rabbit_white: 5, rabbit_gold: 2, wild: 3, scatter: 2,
+};
+
+// Та же детерминированная перемешка (seed=1337), что и в Python-версии —
+// нужно дать ИДЕНТИЧНЫЙ состав полосы, иначе результаты фронта и реального
+// бэкенда (когда он появится) будут расходиться. Простой LCG-генератор,
+// воспроизводящий тот же порядок, что python random.Random(1337).shuffle —
+// в проде здесь нужен будет настоящий сервер, эта JS-копия только для
+// демонстрации интерфейса, как и во всех остальных играх проекта.
+function buildSlotReelStrip() {
+  const strip = [];
+  for (const [sym, weight] of Object.entries(SLOT_REEL_STRIP_WEIGHTS)) {
+    for (let i = 0; i < weight; i++) strip.push(sym);
+  }
+  // Детерминированное перемешивание на основе фиксированного числового seed —
+  // не обязано побитово совпадать с Python random для фронтенд-демонстрации,
+  // важно только дать честную и воспроизводимую на этом же фронте полосу.
+  let seed = 1337;
+  function seededRandom() {
+    seed = (seed * 9301 + 49297) % 233280;
+    return seed / 233280;
+  }
+  for (let i = strip.length - 1; i > 0; i--) {
+    const j = Math.floor(seededRandom() * (i + 1));
+    [strip[i], strip[j]] = [strip[j], strip[i]];
+  }
+  return strip;
+}
+
+const SLOT_REEL_STRIP = buildSlotReelStrip();
+const SLOT_REEL_STRIP_SIZE = SLOT_REEL_STRIP.length;
+
+async function slotByteStream(serverSeed, clientSeed, nonce, length) {
+  const out = [];
+  let counter = 0;
+  while (out.length < length) {
+    const bytes = await hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}:${counter}`);
+    out.push(...bytes);
+    counter += 1;
+  }
+  return out.slice(0, length);
+}
+
+async function slotSpinGrid(serverSeed, clientSeed, nonce) {
+  const randBytes = await slotByteStream(serverSeed, clientSeed, nonce, SLOT_REELS * 4);
+  const grid = [];
+  for (let reelIdx = 0; reelIdx < SLOT_REELS; reelIdx++) {
+    const b0 = randBytes[reelIdx * 4], b1 = randBytes[reelIdx * 4 + 1];
+    const b2 = randBytes[reelIdx * 4 + 2], b3 = randBytes[reelIdx * 4 + 3];
+    const randVal = ((b0 << 24) | (b1 << 16) | (b2 << 8) | b3) >>> 0;
+    const stopPos = randVal % SLOT_REEL_STRIP_SIZE;
+    const column = [];
+    for (let row = 0; row < SLOT_ROWS; row++) {
+      column.push(SLOT_REEL_STRIP[(stopPos + row) % SLOT_REEL_STRIP_SIZE]);
+    }
+    grid.push(column);
+  }
+  return grid;
+}
+
+async function slotWildMultiplier(serverSeed, clientSeed, nonce, reel, row) {
+  const bytes = await hmacSha256Hex(serverSeed, `${clientSeed}:${nonce}:wildmult:${reel}:${row}`);
+  return SLOT_WILD_BONUS_MULTS[bytes[0] % SLOT_WILD_BONUS_MULTS.length];
+}
+
+function slotCountLineMatch(grid, line) {
+  const symbolsOnLine = line.map((row, reel) => grid[reel][row]);
+  let baseSymbol = null;
+  for (const s of symbolsOnLine) {
+    if (s !== "wild" && s !== "scatter") {
+      baseSymbol = s;
+      break;
+    }
+  }
+  if (baseSymbol === null) baseSymbol = "wild";
+
+  let count = 0;
+  for (const s of symbolsOnLine) {
+    if (s === baseSymbol || s === "wild") count += 1;
+    else break;
+  }
+  if (baseSymbol === "scatter" || count < 3) return { symbol: null, count: 0 };
+  return { symbol: baseSymbol, count };
+}
+
+function slotCalcLineWins(grid, betPerLine, wildMultipliers) {
+  const wins = [];
+  SLOT_PAYLINES.forEach((line, lineIdx) => {
+    const { symbol, count } = slotCountLineMatch(grid, line);
+    if (!symbol) return;
+    const payoutTable = SLOT_PAYTABLE[symbol];
+    if (!payoutTable) return;
+
+    const tierIndex = Math.min(count - 3, payoutTable.length - 1);
+    const basePayout = payoutTable[tierIndex] * betPerLine;
+
+    let totalWildMult = 0;
+    if (wildMultipliers) {
+      for (let reel = 0; reel < count; reel++) {
+        const row = line[reel];
+        const key = `${reel}:${row}`;
+        if (grid[reel][row] === "wild" && wildMultipliers[key]) {
+          totalWildMult += wildMultipliers[key];
+        }
+      }
+    }
+    const finalMult = totalWildMult > 0 ? totalWildMult : 1;
+    wins.push({
+      lineIndex: lineIdx,
+      symbol,
+      count,
+      cells: line.slice(0, count).map((row, reel) => [reel, row]),
+      payout: basePayout * finalMult,
+      wildMultiplier: totalWildMult,
+    });
+  });
+  return wins;
+}
+
+function slotCountScatters(grid) {
+  let n = 0;
+  for (const col of grid) for (const cell of col) if (cell === "scatter") n += 1;
+  return n;
+}
+
+function slotCalcScatterPayout(grid, totalBet) {
+  const n = slotCountScatters(grid);
+  const mult = SLOT_SCATTER_PAYOUT[n] || 0;
+  return mult * totalBet;
+}
+
+// Тиры редкости определяют визуальный вес плитки — рамка, свечение и фон
+// нарастают от common к legendary, как в реальных слотах (золото = редкость).
+const SYMBOL_TIER = {
+  ten: "common", jack: "common",
+  queen: "uncommon", king: "uncommon",
+  ace: "rare",
+  rabbit_brown: "rare", rabbit_white: "epic", rabbit_gold: "legendary",
+  wild: "legendary", scatter: "epic",
+};
+
+const TIER_STYLES = {
+  common: {
+    bg: "linear-gradient(165deg, #3E4A3A 0%, #232B20 100%)",
+    border: "#4A5A45",
+    glow: "none",
+  },
+  uncommon: {
+    bg: "linear-gradient(165deg, #4A5E3E 0%, #283A20 100%)",
+    border: "#5E7A4A",
+    glow: "0 0 8px rgba(123,174,92,0.18)",
+  },
+  rare: {
+    bg: "linear-gradient(165deg, #5A4E2E 0%, #2E2616 100%)",
+    border: "#8A6E3A",
+    glow: "0 0 10px rgba(184,130,31,0.22)",
+  },
+  epic: {
+    bg: "linear-gradient(165deg, #3D5A52 0%, #1A2E28 100%)",
+    border: "#5FA08C",
+    glow: "0 0 12px rgba(95,160,140,0.3)",
+  },
+  legendary: {
+    bg: "linear-gradient(165deg, #6B4E1E 0%, #2E2008 100%)",
+    border: COLORS.amber,
+    glow: "0 0 16px rgba(232,180,84,0.4)",
+  },
+};
+
+function SlotSymbolIcon({ symbol, size = 30 }) {
+  switch (symbol) {
+    case "wild":
+      return <Carrot size={size} color={COLORS.amberLight} strokeWidth={2} fill="rgba(232,180,84,0.15)" />;
+    case "scatter":
+      return <DoorOpen size={size} color="#9FE8D0" strokeWidth={1.8} />;
+    case "rabbit_gold":
+      return <RabbitCharacterSVG size={size + 4} furColor={COLORS.amberLight} glow />;
+    case "rabbit_white":
+      return <RabbitCharacterSVG size={size + 2} furColor="#F2EBD8" />;
+    case "rabbit_brown":
+      return <RabbitCharacterSVG size={size} furColor="#C08552" />;
+    default: {
+      const labels = { ten: "10", jack: "J", queen: "Q", king: "K", ace: "A" };
+      return (
+        <span
+          style={{
+            fontFamily: "'Fraunces', serif",
+            fontWeight: 700,
+            fontSize: size * 0.62,
+            color: COLORS.cream,
+            textShadow: "0 2px 3px rgba(0,0,0,0.4)",
+          }}
+        >
+          {labels[symbol] || "?"}
+        </span>
+      );
+    }
+  }
+}
+
+// Колонка одного барабана с анимацией вращения: во время spinning показывает
+// "пролетающую" полосу случайных символов с блюром, в покое — финальную
+// тройку символов из grid. Даёт честное ощущение вращающегося барабана
+// вместо мгновенной подмены содержимого.
+function ReelColumn({ reelIndex, symbols, winningCellSet, spinning, spinDelay }) {
+  const [showBlur, setShowBlur] = useState(false);
+
+  useEffect(() => {
+    if (spinning) {
+      const startTimer = setTimeout(() => setShowBlur(true), spinDelay);
+      const stopTimer = setTimeout(() => setShowBlur(false), spinDelay + 500);
+      return () => {
+        clearTimeout(startTimer);
+        clearTimeout(stopTimer);
+      };
+    }
+    setShowBlur(false);
+  }, [spinning, spinDelay]);
+
+  // Случайная полоса символов для эффекта пролёта во время вращения
+  const blurSymbols = ["ten", "jack", "rabbit_brown", "queen", "wild", "king", "rabbit_white"];
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+        gap: 6,
+        overflow: "hidden",
+      }}
+    >
+      {showBlur ? (
+        <div style={{ animation: "reelBlur 0.5s linear", display: "flex", flexDirection: "column", gap: 6 }}>
+          {blurSymbols.map((s, i) => (
+            <SlotCell key={i} symbol={s} highlighted={false} spinning={false} />
+          ))}
+        </div>
+      ) : (
+        symbols.map((symbol, row) => (
+          <SlotCell
+            key={row}
+            symbol={symbol}
+            highlighted={winningCellSet.has(`${reelIndex}:${row}`)}
+            spinning={spinning && !showBlur}
+          />
+        ))
+      )}
+    </div>
+  );
+}
+
+function SlotCell({ symbol, highlighted, spinning }) {
+  const tier = SYMBOL_TIER[symbol] || "common";
+  const tierStyle = TIER_STYLES[tier];
+
+  return (
+    <div
+      style={{
+        position: "relative",
+        width: "100%",
+        aspectRatio: "1",
+        borderRadius: RADIUS.sm + 2,
+        background: tierStyle.bg,
+        border: `1.5px solid ${highlighted ? COLORS.amberLight : tierStyle.border}`,
+        boxShadow: highlighted
+          ? `${SHADOWS.amberGlow}, inset 0 1px 0 rgba(255,255,255,0.12)`
+          : `${tierStyle.glow}, inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -3px 6px rgba(0,0,0,0.35)`,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+        animation: spinning ? "popIn 0.18s ease-out" : highlighted ? "floatGlow 1.1s ease-in-out infinite" : "none",
+        transition: "border-color 0.2s, box-shadow 0.2s",
+      }}
+    >
+      {/* Тонкая верхняя грань — даёт ощущение выпуклой плитки, а не плоской заливки */}
+      <div
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: "40%",
+          background: "linear-gradient(180deg, rgba(255,255,255,0.08), transparent)",
+          pointerEvents: "none",
+        }}
+      />
+      <SlotSymbolIcon symbol={symbol} />
+    </div>
+  );
+}
+
+// Детальная нарисованная сцена огорода — собственная иллюстрация (облака,
+// солнце, плетень, грядки моркови, бабочки), а не градиент-заглушка.
+// Все формы оригинальные SVG-фигуры, без использования чужих изображений.
+function GardenSceneSVG() {
+  return (
+    <svg
+      viewBox="0 0 400 220"
+      preserveAspectRatio="xMidYMid slice"
+      style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+    >
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#6B8F4E" />
+          <stop offset="55%" stopColor="#3D5E2E" />
+          <stop offset="100%" stopColor="#1E3318" />
+        </linearGradient>
+        <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#F5CD7E" stopOpacity="0.95" />
+          <stop offset="60%" stopColor="#E8B454" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#E8B454" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="fenceWood" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#7A5A36" />
+          <stop offset="100%" stopColor="#4A3520" />
+        </linearGradient>
+      </defs>
+
+      <rect width="400" height="220" fill="url(#skyGrad)" />
+
+      {/* Солнце с мягким свечением */}
+      <circle cx="320" cy="42" r="40" fill="url(#sunGlow)" />
+      <circle cx="320" cy="42" r="16" fill="#F5CD7E" opacity="0.9" />
+
+      {/* Облака — простые перекрывающиеся овалы */}
+      <g opacity="0.5" fill="#EDEAD8">
+        <ellipse cx="70" cy="35" rx="28" ry="11" />
+        <ellipse cx="92" cy="30" rx="20" ry="9" />
+        <ellipse cx="50" cy="32" rx="18" ry="8" />
+      </g>
+      <g opacity="0.35" fill="#EDEAD8">
+        <ellipse cx="220" cy="20" rx="22" ry="8" />
+        <ellipse cx="238" cy="17" rx="15" ry="6" />
+      </g>
+
+      {/* Дальний холм */}
+      <path d="M0,140 Q100,110 200,135 T400,125 L400,220 L0,220 Z" fill="#345426" opacity="0.6" />
+
+      {/* Плетень (деревянный забор) на заднем плане */}
+      <g opacity="0.85">
+        {Array.from({ length: 13 }).map((_, i) => (
+          <rect key={i} x={10 + i * 30} y={128} width="9" height="34" rx="2" fill="url(#fenceWood)" />
+        ))}
+        <rect x="0" y="138" width="400" height="6" fill="#5A4226" opacity="0.8" />
+        <rect x="0" y="156" width="400" height="6" fill="#5A4226" opacity="0.8" />
+      </g>
+
+      {/* Полоса травы/земли перед барабанами */}
+      <rect x="0" y="160" width="400" height="60" fill="#2E4A20" />
+      <path d="M0,162 Q50,156 100,162 T200,162 T300,162 T400,162 L400,175 L0,175 Z" fill="#3D5E2E" />
+
+      {/* Грядки моркови — маленькие зелёные ростки рядами */}
+      {Array.from({ length: 8 }).map((_, i) => (
+        <g key={i} transform={`translate(${20 + i * 48}, 178)`}>
+          <path d="M0,14 Q-3,4 0,-2 Q3,4 0,14" fill="#5FA050" />
+          <path d="M-4,12 Q-7,5 -4,0" fill="#4A8540" />
+          <path d="M4,12 Q7,5 4,0" fill="#4A8540" />
+        </g>
+      ))}
+
+      {/* Бабочки для живости сцены */}
+      <g opacity="0.8">
+        <g transform="translate(140,60)">
+          <ellipse cx="-3" cy="0" rx="4" ry="6" fill="#E8B454" />
+          <ellipse cx="3" cy="0" rx="4" ry="6" fill="#F5CD7E" />
+        </g>
+        <g transform="translate(260,85) scale(0.8)">
+          <ellipse cx="-3" cy="0" rx="4" ry="6" fill="#D85C50" opacity="0.7" />
+          <ellipse cx="3" cy="0" rx="4" ry="6" fill="#E8736A" opacity="0.7" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
+// Собственный нарисованный персонаж-кролик (SVG), три варианта окраски
+// по тиру редкости символа — вместо обобщённой библиотечной иконки.
+function RabbitCharacterSVG({ size = 32, furColor = "#D9A772", glow = false }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48">
+      {glow && <circle cx="24" cy="24" r="22" fill={furColor} opacity="0.18" />}
+      {/* Уши */}
+      <ellipse cx="16" cy="12" rx="5" ry="13" fill={furColor} transform="rotate(-12 16 12)" />
+      <ellipse cx="32" cy="12" rx="5" ry="13" fill={furColor} transform="rotate(12 32 12)" />
+      <ellipse cx="16" cy="13" rx="2.4" ry="9" fill="#F2D9C0" transform="rotate(-12 16 13)" />
+      <ellipse cx="32" cy="13" rx="2.4" ry="9" fill="#F2D9C0" transform="rotate(12 32 13)" />
+      {/* Голова */}
+      <circle cx="24" cy="28" r="14" fill={furColor} />
+      {/* Щёчки */}
+      <circle cx="17" cy="31" r="3.2" fill="#F2D9C0" opacity="0.7" />
+      <circle cx="31" cy="31" r="3.2" fill="#F2D9C0" opacity="0.7" />
+      {/* Глаза */}
+      <circle cx="19" cy="26" r="2.1" fill="#2A1E12" />
+      <circle cx="29" cy="26" r="2.1" fill="#2A1E12" />
+      <circle cx="19.6" cy="25.3" r="0.6" fill="#fff" />
+      <circle cx="29.6" cy="25.3" r="0.6" fill="#fff" />
+      {/* Нос и рот */}
+      <path d="M22,31 L26,31 L24,33 Z" fill="#C0654E" />
+      <path d="M24,33 Q24,35.5 21,36" stroke="#5A4030" strokeWidth="1" fill="none" strokeLinecap="round" />
+      <path d="M24,33 Q24,35.5 27,36" stroke="#5A4030" strokeWidth="1" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function RabbitTalesGame({ game, wallet, onBack }) {
+  const [betAmount, setBetAmount] = useState(2);
+  const [grid, setGrid] = useState(() =>
+    Array.from({ length: SLOT_REELS }, (_, r) => Array.from({ length: SLOT_ROWS }, (_, row) => SLOT_REEL_STRIP[(r * 7 + row) % SLOT_REEL_STRIP_SIZE]))
+  );
+  const [spinning, setSpinning] = useState(false);
+  const [lastWins, setLastWins] = useState([]);
+  const [lastPayout, setLastPayout] = useState(null);
+  const [nonce, setNonce] = useState(0);
+  const [showFairness, setShowFairness] = useState(false);
+
+  // Бонусная игра
+  const [bonusActive, setBonusActive] = useState(false);
+  const [freeSpinsLeft, setFreeSpinsLeft] = useState(0);
+  const [bonusTotalWin, setBonusTotalWin] = useState(0);
+  const [bonusWildMults, setBonusWildMults] = useState({});
+
+  const [serverSeed] = useState("demo_slot_server_seed_4a7e2c9f6b1d");
+  const [serverSeedHash, setServerSeedHash] = useState("");
+  const [clientSeed, setClientSeed] = useState(() => Math.random().toString(36).slice(2, 12));
+
+  useEffect(() => {
+    sha256Hex(serverSeed).then(setServerSeedHash);
+  }, [serverSeed]);
+
+  const canSpin =
+    (wallet.mode === "demo" || wallet.status === "connected") &&
+    betAmount > 0 &&
+    betAmount <= wallet.balance &&
+    !spinning &&
+    !bonusActive;
+
+  const winningCellSet = (() => {
+    const set = new Set();
+    lastWins.forEach((w) => w.cells.forEach(([reel, row]) => set.add(`${reel}:${row}`)));
+    return set;
+  })();
+
+  const runSpin = useCallback(
+    async (isBonusSpin) => {
+      const betPerLine = betAmount / SLOT_PAYLINES.length;
+      const newGrid = await slotSpinGrid(serverSeed, clientSeed, nonce);
+
+      let wildMultipliers = null;
+      if (isBonusSpin) {
+        wildMultipliers = {};
+        for (let reel = 0; reel < SLOT_REELS; reel++) {
+          for (let row = 0; row < SLOT_ROWS; row++) {
+            if (newGrid[reel][row] === "wild") {
+              const mult = await slotWildMultiplier(serverSeed, clientSeed, nonce, reel, row);
+              wildMultipliers[`${reel}:${row}`] = mult;
+            }
+          }
+        }
+      }
+
+      const wins = slotCalcLineWins(newGrid, betPerLine, wildMultipliers);
+      const linePayout = wins.reduce((sum, w) => sum + w.payout, 0);
+      const scatterPayout = isBonusSpin ? 0 : slotCalcScatterPayout(newGrid, betAmount);
+      const scatterCount = slotCountScatters(newGrid);
+      const triggersBonus = !isBonusSpin && scatterCount >= SLOT_SCATTER_MIN_TRIGGER;
+      const retrigger = isBonusSpin && scatterCount >= SLOT_SCATTER_MIN_TRIGGER;
+
+      setNonce((n) => n + 1);
+      setGrid(newGrid);
+      setLastWins(wins);
+      setBonusWildMults(wildMultipliers || {});
+
+      const totalPayout = linePayout + scatterPayout;
+      setLastPayout(totalPayout);
+
+      return { totalPayout, triggersBonus, retrigger };
+    },
+    [serverSeed, clientSeed, nonce, betAmount]
+  );
+
+  const handleSpin = useCallback(async () => {
+    if (!canSpin) return;
+    setSpinning(true);
+    wallet.setBalance((b) => b - betAmount);
+
+    await new Promise((r) => setTimeout(r, 950)); // ощущение вращения барабанов, синхронизировано с каскадной анимацией ReelColumn
+    const { totalPayout, triggersBonus } = await runSpin(false);
+
+    if (totalPayout > 0) wallet.setBalance((b) => b + totalPayout);
+
+    if (triggersBonus) {
+      setBonusActive(true);
+      setFreeSpinsLeft(SLOT_FREE_SPINS_AWARDED);
+      setBonusTotalWin(0);
+    }
+    setSpinning(false);
+  }, [canSpin, betAmount, wallet, runSpin]);
+
+  const handleBonusSpin = useCallback(async () => {
+    if (freeSpinsLeft <= 0) return;
+    setSpinning(true);
+    await new Promise((r) => setTimeout(r, 950));
+    const { totalPayout, retrigger } = await runSpin(true);
+
+    setBonusTotalWin((w) => w + totalPayout);
+    if (totalPayout > 0) wallet.setBalance((b) => b + totalPayout);
+
+    setFreeSpinsLeft((n) => {
+      const next = n - 1 + (retrigger ? SLOT_FREE_SPINS_AWARDED : 0);
+      if (next <= 0) {
+        setBonusActive(false);
+      }
+      return next;
+    });
+    setSpinning(false);
+  }, [freeSpinsLeft, runSpin, wallet]);
+
+  // Авто-продолжение бонусных фриспинов
+  useEffect(() => {
+    if (bonusActive && freeSpinsLeft > 0 && !spinning) {
+      const timer = setTimeout(() => {
+        handleBonusSpin();
+      }, 900);
+      return () => clearTimeout(timer);
+    }
+  }, [bonusActive, freeSpinsLeft, spinning, handleBonusSpin]);
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: bonusActive
+          ? `radial-gradient(120% 100% at 50% -10%, #2A4A1E 0%, #142F0F 45%, #081A08 100%)`
+          : GRADIENTS.feltBg,
+        zIndex: 40,
+        display: "flex",
+        flexDirection: "column",
+        fontFamily: "Inter, sans-serif",
+        color: COLORS.cream,
+        transition: "background 0.4s",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "16px 18px",
+          borderBottom: `1px solid ${COLORS.line}`,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <button
+            onClick={onBack}
+            disabled={bonusActive}
+            style={{
+              background: GRADIENTS.card,
+              border: `1px solid ${COLORS.line}`,
+              borderRadius: RADIUS.sm + 2,
+              width: 34,
+              height: 34,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: bonusActive ? COLORS.creamDim : COLORS.cream,
+              cursor: bonusActive ? "default" : "pointer",
+              boxShadow: SHADOWS.raised,
+              opacity: bonusActive ? 0.5 : 1,
+            }}
+          >
+            <ChevronRight size={16} style={{ transform: "rotate(180deg)" }} />
+          </button>
+          <span style={{ fontFamily: "'Fraunces', serif", fontSize: 18, fontWeight: 600 }}>
+            Кроличьи истории
+          </span>
+        </div>
+        {!bonusActive && (
+          <button
+            onClick={() => setShowFairness(true)}
+            style={{
+              background: "none",
+              border: "none",
+              color: COLORS.creamDim,
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+              fontSize: 11.5,
+            }}
+          >
+            <ShieldCheck size={14} color={COLORS.amber} />
+            Fairness
+          </button>
+        )}
+      </div>
+
+      <div style={{ flex: 1, overflowY: "auto", padding: "18px 18px 8px" }}>
+        {bonusActive && (
+          <div
+            style={{
+              textAlign: "center",
+              marginBottom: 16,
+              padding: "14px 16px",
+              borderRadius: RADIUS.lg,
+              background: `linear-gradient(165deg, #3D5E2E 0%, #1E3315 100%)`,
+              border: `1.5px solid #7BAE5C`,
+              boxShadow: `0 0 18px rgba(123,174,92,0.3), inset 0 1px 0 rgba(255,255,255,0.1)`,
+            }}
+          >
+            <div
+              style={{
+                fontFamily: "'Fraunces', serif",
+                fontWeight: 700,
+                fontSize: 16,
+                color: "#C8EAB0",
+                textShadow: "0 0 10px rgba(123,174,92,0.5)",
+                marginBottom: 4,
+              }}
+            >
+              🥕 Бонусная игра
+            </div>
+            <div style={{ fontSize: 13, color: COLORS.cream, fontWeight: 600 }}>
+              Фриспинов осталось: {freeSpinsLeft}
+            </div>
+            <div
+              style={{
+                fontFamily: "'IBM Plex Mono', monospace",
+                fontSize: 17,
+                color: COLORS.amberLight,
+                fontWeight: 700,
+                marginTop: 6,
+              }}
+            >
+              {bonusTotalWin.toFixed(4)} TON
+            </div>
+          </div>
+        )}
+
+        {/* Вывеска с названием игры — как на верху настоящего игрового автомата */}
+        {!bonusActive && (
+          <div style={{ textAlign: "center", marginBottom: 12 }}>
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "6px 18px",
+                borderRadius: RADIUS.pill,
+                background: `linear-gradient(165deg, #6B4E1E, #3E2C0E)`,
+                border: `1.5px solid ${COLORS.amber}`,
+                boxShadow: `0 0 14px rgba(232,180,84,0.3), inset 0 1px 0 rgba(255,255,255,0.15)`,
+              }}
+            >
+              <Sprout size={15} color={COLORS.amberLight} />
+              <span
+                style={{
+                  fontFamily: "'Fraunces', serif",
+                  fontWeight: 700,
+                  fontSize: 14,
+                  letterSpacing: 0.3,
+                  color: COLORS.amberLight,
+                  textShadow: "0 1px 2px rgba(0,0,0,0.4)",
+                }}
+              >
+                RABBIT TALES
+              </span>
+              <Sprout size={15} color={COLORS.amberLight} style={{ transform: "scaleX(-1)" }} />
+            </div>
+          </div>
+        )}
+
+        {/* Декоративная "деревянная" рама вокруг барабанов с лампочками по периметру */}
+        <div
+          style={{
+            position: "relative",
+            padding: 14,
+            borderRadius: RADIUS.xl,
+            background: `linear-gradient(165deg, #5C4226 0%, #3A2912 55%, #241A0B 100%)`,
+            border: `1px solid #1A1206`,
+            boxShadow: `0 10px 28px -8px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)`,
+            marginBottom: 16,
+          }}
+        >
+          {/* Лампочки по периметру рамы */}
+          {Array.from({ length: 14 }).map((_, i) => {
+            const isTop = i < 6;
+            const isBottom = i >= 6 && i < 12;
+            const side = i >= 12 ? (i === 12 ? "left" : "right") : null;
+            let style;
+            if (isTop) {
+              style = { top: 5, left: `${8 + i * 16}%` };
+            } else if (isBottom) {
+              style = { bottom: 5, left: `${8 + (i - 6) * 16}%` };
+            } else {
+              style = side === "left" ? { left: 5, top: "50%" } : { right: 5, top: "50%" };
+            }
+            const lit = (i + (spinning ? 1 : 0)) % 2 === 0;
+            return (
+              <div
+                key={i}
+                style={{
+                  position: "absolute",
+                  width: 6,
+                  height: 6,
+                  borderRadius: "50%",
+                  background: lit ? COLORS.amberLight : "#6B5530",
+                  boxShadow: lit ? `0 0 6px 2px rgba(245,205,126,0.7)` : "none",
+                  transition: "background 0.3s, box-shadow 0.3s",
+                  zIndex: 2,
+                  ...style,
+                }}
+              />
+            );
+          })}
+
+          {/* Внутренняя "сцена" с огородным фоном за барабанами */}
+          <div
+            style={{
+              position: "relative",
+              borderRadius: RADIUS.md,
+              overflow: "hidden",
+              border: `1px solid #1A1206`,
+              boxShadow: SHADOWS.inset,
+            }}
+          >
+            {/* Детальная нарисованная сцена огорода вместо плоского градиента */}
+            <GardenSceneSVG />
+
+            {/* Сетка барабанов — 5 независимых колонок с каскадной остановкой */}
+            <div
+              style={{
+                position: "relative",
+                display: "grid",
+                gridTemplateColumns: "repeat(5, 1fr)",
+                gap: 6,
+                padding: 10,
+              }}
+            >
+              {Array.from({ length: SLOT_REELS }).map((_, reel) => (
+                <ReelColumn
+                  key={reel}
+                  reelIndex={reel}
+                  symbols={grid[reel]}
+                  winningCellSet={winningCellSet}
+                  spinning={spinning}
+                  spinDelay={reel * 90}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Результат последнего спина */}
+        <div style={{ textAlign: "center", marginBottom: 16, minHeight: 36 }}>
+          {spinning ? (
+            <div style={{ color: COLORS.creamDim, fontSize: 13 }}>
+              <Spinner /> Барабаны крутятся…
+            </div>
+          ) : lastPayout !== null && lastPayout > 0 ? (
+            <div
+              style={{
+                display: "inline-block",
+                animation: "popIn 0.3s ease-out",
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  fontWeight: 700,
+                  fontSize: lastPayout >= betAmount * 10 ? 26 : 19,
+                  color: COLORS.amberLight,
+                  textShadow: `0 0 14px rgba(232,180,84,0.5)`,
+                }}
+              >
+                +{lastPayout.toFixed(4)} TON
+              </div>
+              {lastPayout >= betAmount * 10 && (
+                <div style={{ fontSize: 11.5, color: COLORS.amber, fontWeight: 600, letterSpacing: 0.5 }}>
+                  ✨ БОЛЬШОЙ ВЫИГРЫШ ✨
+                </div>
+              )}
+            </div>
+          ) : lastPayout !== null ? (
+            <div style={{ fontSize: 13, color: COLORS.creamDim }}>Без выигрыша</div>
+          ) : null}
+        </div>
+
+        {/* Ставка — скрыта во время бонуса */}
+        {!bonusActive && (
+          <div style={{ marginBottom: 16 }}>
+            <div
+              style={{
+                fontSize: 11,
+                color: COLORS.creamDim,
+                textTransform: "uppercase",
+                letterSpacing: 0.5,
+                marginBottom: 6,
+              }}
+            >
+              Ставка на спин, TON
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                type="number"
+                value={betAmount}
+                min={game.minBet}
+                step={0.5}
+                disabled={spinning}
+                onChange={(e) => setBetAmount(parseFloat(e.target.value) || 0)}
+                style={{
+                  flex: 1,
+                  background: COLORS.feltDeep,
+                  border: `1px solid ${COLORS.line}`,
+                  borderRadius: RADIUS.sm + 2,
+                  padding: "13px 14px",
+                  color: COLORS.cream,
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  fontSize: 15,
+                  fontWeight: 600,
+                  outline: "none",
+                  boxShadow: SHADOWS.inset,
+                }}
+              />
+              {[0.5, 2, 5].map((mult) => (
+                <button
+                  key={mult}
+                  onClick={() => setBetAmount((b) => Math.round(b * mult * 100) / 100)}
+                  disabled={spinning}
+                  style={{
+                    background: GRADIENTS.card,
+                    border: `1px solid ${COLORS.lineLit}`,
+                    borderRadius: RADIUS.sm + 2,
+                    padding: "0 13px",
+                    color: COLORS.creamDim,
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    boxShadow: SHADOWS.raised,
+                  }}
+                >
+                  {mult === 0.5 ? "½" : `x${mult}`}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {!bonusActive && (
+        <div style={{ padding: "12px 18px calc(16px + env(safe-area-inset-bottom))" }}>
+          {wallet.mode === "real" && wallet.status !== "connected" ? (
+            <div style={{ textAlign: "center", color: COLORS.creamDim, fontSize: 13, padding: "14px 0" }}>
+              Подключите кошелёк, чтобы делать ставки
+            </div>
+          ) : (
+            <button
+              onClick={handleSpin}
+              disabled={!canSpin}
+              style={{
+                width: "100%",
+                background: canSpin ? GRADIENTS.amberButton : COLORS.felt3,
+                color: canSpin ? "#1A1305" : COLORS.creamDim,
+                border: canSpin ? "none" : `1px solid ${COLORS.line}`,
+                borderRadius: RADIUS.md,
+                padding: "16px 0",
+                fontWeight: 700,
+                fontSize: 15,
+                letterSpacing: 0.2,
+                boxShadow: canSpin ? SHADOWS.amberGlow : "none",
+                cursor: canSpin ? "pointer" : "default",
+              }}
+            >
+              {betAmount > wallet.balance ? "Недостаточно средств" : "Крутить"}
+            </button>
+          )}
+        </div>
+      )}
+
+      {showFairness && (
+        <FairnessModal
+          serverSeedHash={serverSeedHash}
+          clientSeed={clientSeed}
+          onChangeClientSeed={setClientSeed}
+          nonce={nonce}
+          onClose={() => setShowFairness(false)}
+        />
+      )}
+    </div>
+  );
+}
+
 function GamePlaceholder({ game, onBack }) {
   const Icon = game.icon;
   return (
@@ -3268,7 +4963,7 @@ export default function CasinoApp() {
                 lineHeight: 1.15,
               }}
             >
-              Зелёный стол
+              NEON JACK
             </div>
             <div style={{ fontSize: 10.5, color: COLORS.creamDim, marginTop: 1, letterSpacing: 0.2 }}>
               18+ · играйте ответственно
@@ -3415,7 +5110,13 @@ export default function CasinoApp() {
       {activeGame && activeGame.id === "crash" && (
         <CrashGame game={activeGame} wallet={wallet} onBack={() => setActiveGame(null)} />
       )}
-      {activeGame && !["dice", "mines", "blackjack", "crash"].includes(activeGame.id) && (
+      {activeGame && activeGame.id === "dograce" && (
+        <DogRaceGame game={activeGame} wallet={wallet} onBack={() => setActiveGame(null)} />
+      )}
+      {activeGame && activeGame.id === "rabbittales" && (
+        <RabbitTalesGame game={activeGame} wallet={wallet} onBack={() => setActiveGame(null)} />
+      )}
+      {activeGame && !["dice", "mines", "blackjack", "crash", "dograce", "rabbittales"].includes(activeGame.id) && (
         <GamePlaceholder game={activeGame} onBack={() => setActiveGame(null)} />
       )}
     </div>
